@@ -18,7 +18,7 @@ export default async function CodeBlock({ code, lang = 'text' }: CodeBlockProps)
     <div className="relative rounded-xl overflow-hidden border border-gray-800 my-6">
       {/* Toolbar */}
       <div className="flex items-center justify-between bg-gray-900 px-4 py-2 border-b border-gray-800">
-        <span className="text-xs text-gray-400 font-mono">{lang}</span>
+        <span className="text-xs text-gray-300 font-mono">{lang}</span>
         <CopyButton text={code.trimEnd()} />
       </div>
       <div

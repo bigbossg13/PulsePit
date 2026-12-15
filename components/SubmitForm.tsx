@@ -49,7 +49,7 @@ function buildFrontmatter(f: FormState): string {
     `date_added: "${today()}"`,
     `date_updated: "${today()}"`,
     `featured: ${f.featured}`,
-    `tags: [${f.tags.split(',').map(t => `"${t.trim()}"`).filter(Boolean).join(', ')}]`,
+    `tags: [${f.tags.split(',').map(t => t.trim()).filter(Boolean).map(t => `"${t}"`).join(', ')}]`,
   ]
   if (f.minicategory) lines.push(`minicategory: "${f.minicategory}"`)
   if (f.language)    lines.push(`language: ${f.language}`)
@@ -113,7 +113,7 @@ function TokenPanel({ token, onSave, onClear }: {
   if (token) return (
     <div className="flex items-center justify-between rounded-lg border border-green-200 dark:border-green-800 bg-green-50 dark:bg-green-950/30 px-4 py-3 text-sm">
       <span className="text-green-700 dark:text-green-300 font-medium">GitHub token saved ✓</span>
-      <button onClick={onClear} className="text-xs text-gray-400 hover:text-red-500 transition-colors">Remove</button>
+      <button onClick={onClear} className="text-xs text-gray-500 hover:text-red-500 transition-colors">Remove</button>
     </div>
   )
 
@@ -140,7 +140,7 @@ function TokenPanel({ token, onSave, onClear }: {
             className="w-full rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm pr-16 focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
           <button type="button" onClick={() => setShow(s => !s)}
-            className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-gray-400 hover:text-gray-700 dark:hover:text-gray-200">
+            className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-gray-500 hover:text-gray-700 dark:hover:text-gray-200">
             {show ? 'hide' : 'show'}
           </button>
         </div>
@@ -165,7 +165,7 @@ function Input({ value, onChange, placeholder, required, type = 'text' }: {
 }) {
   return (
     <input type={type} value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder} required={required}
-      className="w-full rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm text-gray-900 dark:text-gray-100 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 transition" />
+      className="w-full rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm text-gray-900 dark:text-gray-100 placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 transition" />
   )
 }
 
@@ -323,7 +323,7 @@ export default function SubmitForm({ initialValues }: { initialValues?: SubmitFo
               ) : (
                 <Input value={form.slug} onChange={v => set('slug', slugify(v))} placeholder="auto-generated from title" required />
               )}
-              <p className="mt-1 text-xs text-gray-400">{isEdit ? 'Slug cannot be changed when editing' : 'URL-safe, lowercase, hyphens only'}</p>
+              <p className="mt-1 text-xs text-gray-500">{isEdit ? 'Slug cannot be changed when editing' : 'URL-safe, lowercase, hyphens only'}</p>
             </div>
             <div>
               <Label>Type *</Label>
@@ -335,7 +335,7 @@ export default function SubmitForm({ initialValues }: { initialValues?: SubmitFo
             <Label>Description *</Label>
             <textarea value={form.description} onChange={e => set('description', e.target.value)} required rows={2}
               placeholder="One or two sentences shown on the resource card."
-              className="w-full rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm text-gray-900 dark:text-gray-100 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 transition resize-none" />
+              className="w-full rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm text-gray-900 dark:text-gray-100 placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 transition resize-none" />
           </div>
         </fieldset>
 
@@ -355,7 +355,7 @@ export default function SubmitForm({ initialValues }: { initialValues?: SubmitFo
           </div>
 
           <div>
-            <Label>Mini-category <span className="font-normal text-gray-400">(optional)</span></Label>
+            <Label>Mini-category <span className="font-normal text-gray-500">(optional)</span></Label>
             <select value={form.minicategory} onChange={e => set('minicategory', e.target.value)}
               className="w-full rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 transition">
               <option value="">— none —</option>
@@ -367,7 +367,7 @@ export default function SubmitForm({ initialValues }: { initialValues?: SubmitFo
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <Label>Tags <span className="font-normal text-gray-400">(comma-separated)</span></Label>
+              <Label>Tags <span className="font-normal text-gray-500">(comma-separated)</span></Label>
               <Input value={form.tags} onChange={v => set('tags', v)} placeholder="swerve, drivetrain, pid" />
             </div>
             <div className="flex items-end pb-2">
@@ -395,7 +395,7 @@ export default function SubmitForm({ initialValues }: { initialValues?: SubmitFo
                     set('links', next)
                   }}
                   placeholder="Label (e.g. Chief Delphi post)"
-                  className="w-full rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm text-gray-900 dark:text-gray-100 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 transition"
+                  className="w-full rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm text-gray-900 dark:text-gray-100 placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 transition"
                 />
                 <input
                   type="url"
@@ -406,13 +406,13 @@ export default function SubmitForm({ initialValues }: { initialValues?: SubmitFo
                     set('links', next)
                   }}
                   placeholder="https://..."
-                  className="w-full rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm text-gray-900 dark:text-gray-100 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 transition"
+                  className="w-full rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm text-gray-900 dark:text-gray-100 placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 transition"
                 />
               </div>
               <button
                 type="button"
                 onClick={() => set('links', form.links.filter((_, j) => j !== i))}
-                className="mt-2 text-gray-400 hover:text-red-500 transition-colors"
+                className="mt-2 text-gray-500 hover:text-red-500 transition-colors"
                 aria-label="Remove link"
               >
                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
@@ -470,8 +470,8 @@ export default function SubmitForm({ initialValues }: { initialValues?: SubmitFo
             <legend className="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Content (MDX)</legend>
             <textarea value={form.body} onChange={e => set('body', e.target.value)} rows={10}
               placeholder={`## Introduction\n\nWrite your content here using Markdown.\n\n\`\`\`java\n// code blocks supported\n\`\`\``}
-              className="w-full rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm text-gray-900 dark:text-gray-100 font-mono placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 transition resize-y" />
-            <p className="text-xs text-gray-400">Supports full Markdown and fenced code blocks.</p>
+              className="w-full rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm text-gray-900 dark:text-gray-100 font-mono placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 transition resize-y" />
+            <p className="text-xs text-gray-500">Supports full Markdown and fenced code blocks.</p>
           </fieldset>
         )}
 
@@ -494,7 +494,7 @@ export default function SubmitForm({ initialValues }: { initialValues?: SubmitFo
             {status.kind === 'loading' ? (isEdit ? 'Saving…' : 'Publishing…') : (isEdit ? 'Save changes to GitHub' : 'Publish to GitHub')}
           </button>
           {!token && (
-            <p className="text-xs text-gray-400">Add your GitHub token above to publish.</p>
+            <p className="text-xs text-gray-500">Add your GitHub token above to publish.</p>
           )}
         </div>
       </form>

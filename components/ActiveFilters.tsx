@@ -39,7 +39,7 @@ export default function ActiveFilters({ searchParams }: { searchParams: Record<s
           onClick={() => remove(key)}
           className="inline-flex items-center gap-1 rounded-full bg-blue-50 dark:bg-blue-950 border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 px-2.5 py-0.5 text-xs font-medium hover:bg-blue-100 dark:hover:bg-blue-900 transition-colors"
         >
-          <span className="text-blue-400 dark:text-blue-500 text-[10px] uppercase tracking-wider">
+          <span className="text-blue-600 dark:text-blue-300 text-[10px] uppercase tracking-wider">
             {LABEL[key]}:
           </span>
           {searchParams[key]}
@@ -51,7 +51,7 @@ export default function ActiveFilters({ searchParams }: { searchParams: Record<s
       {active.length > 1 && (
         <button
           onClick={clearAll}
-          className="text-xs text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 underline"
+          className="text-xs text-gray-500 hover:text-gray-600 dark:hover:text-gray-200 underline"
         >
           Clear all
         </button>
