@@ -13,7 +13,7 @@ const variantStyles: Record<string, string> = {
 
 export default function TagBadge({ label, variant = 'default' }: TagBadgeProps) {
   return (
-    <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium capitalize ${variantStyles[variant]}`}>
+    <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${variantStyles[variant]}`}>
       {label}
     </span>
   )

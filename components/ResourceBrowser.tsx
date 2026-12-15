@@ -2,7 +2,7 @@
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useMemo, useTransition } from 'react'
 import type { Resource } from '@/lib/resources'
-import { MINICATEGORIES } from '@/lib/constants'
+import { MINICATEGORIES, filterLabel } from '@/lib/constants'
 import ResourceCard from './ResourceCard'
 
 // ── Types ──────────────────────────────────────────────────────────────────────
@@ -105,6 +105,18 @@ function applyFilters(resources: Resource[], sp: URLSearchParams): Resource[] {
   return result
 }
 
+/** Does a resource carry this filter value? Used to hide options with no matches. */
+function hasValue(r: Resource, key: string, val: string): boolean {
+  if (key === 'competition') return r.competition === val
+  if (key === 'type')        return r.type === val
+  if (key === 'topic')       return r.subcategory === val || r.topics.includes(val as Resource['topics'][number])
+  if (key === 'language')    return r.language === val
+  if (key === 'minicategory') return r.minicategory === val
+  return false
+}
+
+const SORT_LABEL: Record<SortOption, string> = { newest: 'Newest', alpha: 'A–Z', oldest: 'Oldest' }
+
 // ── Sub-components ─────────────────────────────────────────────────────────────
 
 function SearchInput({ value, onChange }: { value: string; onChange: (v: string) => void }) {
@@ -114,7 +126,7 @@ function SearchInput({ value, onChange }: { value: string; onChange: (v: string)
       role="search"
       className="relative w-full"
     >
-      <svg className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
+      <svg className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none"
         xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"
         fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
@@ -126,7 +138,7 @@ function SearchInput({ value, onChange }: { value: string; onChange: (v: string)
         key={value}           // re-mount when cleared externally
         placeholder="Search by title, topic, or tag…"
         aria-label="Search resources"
-        className="w-full rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 pl-10 pr-24 py-2.5 text-sm text-gray-900 dark:text-gray-100 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
+        className="w-full rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 pl-10 pr-24 py-2.5 text-sm text-gray-900 dark:text-gray-100 placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
       />
       <button type="submit"
         className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 text-xs font-medium transition-colors">
@@ -137,13 +149,18 @@ function SearchInput({ value, onChange }: { value: string; onChange: (v: string)
 }
 
 function Sidebar({
-  sp, setFilter, clearFilters, activeFilterCount,
+  resources, sp, setFilter, clearFilters, activeFilterCount,
 }: {
+  resources: Resource[]
   sp: URLSearchParams
   setFilter: (k: string, v: string) => void
   clearFilters: () => void
   activeFilterCount: number
 }) {
+  const topic = sp.get('topic')
+  const minis = (topic ? MINICATEGORIES[topic as keyof typeof MINICATEGORIES] ?? [] : [])
+    .filter(v => sp.get('minicategory') === v || resources.some(r => hasValue(r, 'minicategory', v)))
+
   const inner = (
     <div className="space-y-6">
       {activeFilterCount > 0 && (
@@ -154,19 +171,22 @@ function Sidebar({
       )}
       {FILTER_GROUPS.map(({ key, label, values }) => {
         if (key === 'language' && sp.get('topic') && sp.get('topic') !== 'software') return null
+        // Only offer values that something in the library actually has.
+        const shown = values.filter(v => sp.get(key) === v || resources.some(r => hasValue(r, key, v)))
+        if (shown.length === 0) return null
         return (
         <div key={key}>
-          <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">{label}</h3>
+          <h2 className="mb-2 text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">{label}</h2>
           <div className="flex flex-wrap gap-1.5">
-            {values.map(value => {
+            {shown.map(value => {
               const active = sp.get(key) === value
               return (
-                <button key={value} onClick={() => setFilter(key, value)}
-                  className={`rounded-full px-3 py-1 text-xs capitalize transition-colors ${active
+                <button key={value} onClick={() => setFilter(key, value)} aria-pressed={active}
+                  className={`rounded-full px-3 py-1 text-xs transition-colors ${active
                     ? 'bg-blue-600 text-white font-medium'
                     : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
                   }`}>
-                  {value}
+                  {filterLabel(key, value)}
                 </button>
               )
             })}
@@ -176,14 +196,14 @@ function Sidebar({
       })}
 
       {/* Mini-category — only shown when a subcategory is selected */}
-      {sp.get('topic') && (MINICATEGORIES[sp.get('topic') as keyof typeof MINICATEGORIES] ?? []).length > 0 && (
+      {minis.length > 0 && (
         <div>
-          <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Mini-category</h3>
+          <h2 className="mb-2 text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Mini-category</h2>
           <div className="flex flex-wrap gap-1.5">
-            {(MINICATEGORIES[sp.get('topic') as keyof typeof MINICATEGORIES] ?? []).map(value => {
+            {minis.map(value => {
               const active = sp.get('minicategory') === value
               return (
-                <button key={value} onClick={() => setFilter('minicategory', value)}
+                <button key={value} onClick={() => setFilter('minicategory', value)} aria-pressed={active}
                   className={`rounded-full px-3 py-1 text-xs transition-colors ${active
                     ? 'bg-blue-600 text-white font-medium'
                     : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
@@ -229,7 +249,7 @@ function ActiveChips({ sp, removeParam, clearFilters }: {
   removeParam: (k: string) => void
   clearFilters: () => void
 }) {
-  const LABEL: Record<string, string> = { competition:'Competition', type:'Type', topic:'Subcategory', minicategory:'Mini-cat', language:'Language', q:'Search' }
+  const LABEL: Record<string, string> = { competition:'Competition', type:'Type', topic:'Subcategory', minicategory:'Mini-category', language:'Language', q:'Search' }
   const active = [...FILTER_KEYS, 'q' as const].filter(k => sp.has(k))
   if (!active.length) return null
 
@@ -237,10 +257,10 @@ function ActiveChips({ sp, removeParam, clearFilters }: {
     <div className="flex flex-wrap items-center gap-2 mb-4">
       <span className="text-xs text-gray-500 dark:text-gray-400">Active:</span>
       {active.map(key => (
-        <button key={key} onClick={() => removeParam(key)}
+        <button key={key} onClick={() => removeParam(key)} aria-label={`Remove ${LABEL[key]} filter: ${key === 'q' ? sp.get(key) : filterLabel(key, sp.get(key) ?? '')}`}
           className="inline-flex items-center gap-1 rounded-full bg-blue-50 dark:bg-blue-950 border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 px-2.5 py-0.5 text-xs font-medium hover:bg-blue-100 dark:hover:bg-blue-900 transition-colors">
-          <span className="text-blue-400 dark:text-blue-500 text-[10px] uppercase tracking-wider">{LABEL[key]}:</span>
-          {sp.get(key)}
+          <span className="text-blue-700 dark:text-blue-300 text-[10px] uppercase tracking-wider">{LABEL[key]}:</span>
+          {key === 'q' ? sp.get(key) : filterLabel(key, sp.get(key) ?? '')}
           <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none"
             stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
@@ -248,7 +268,7 @@ function ActiveChips({ sp, removeParam, clearFilters }: {
         </button>
       ))}
       {active.length > 1 && (
-        <button onClick={clearFilters} className="text-xs text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 underline">
+        <button onClick={clearFilters} className="text-xs text-gray-500 hover:text-gray-600 dark:hover:text-gray-200 underline">
           Clear all
         </button>
       )}
@@ -261,12 +281,12 @@ function SortLinks({ sort, setSort }: { sort: SortOption; setSort: (s: SortOptio
     <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
       <span>Sort:</span>
       {(['newest', 'alpha', 'oldest'] as const).map(opt => (
-        <button key={opt} onClick={() => setSort(opt)}
-          className={`capitalize px-2 py-0.5 rounded transition-colors ${sort === opt
+        <button key={opt} onClick={() => setSort(opt)} aria-pressed={sort === opt}
+          className={`px-2 py-0.5 rounded transition-colors ${sort === opt
             ? 'bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-gray-100 font-medium'
             : 'hover:text-gray-900 dark:hover:text-gray-100'
           }`}>
-          {opt}
+          {SORT_LABEL[opt]}
         </button>
       ))}
     </div>
@@ -290,7 +310,7 @@ export default function ResourceBrowser({ resources }: { resources: Resource[] }
       <ActiveChips sp={sp} removeParam={removeParam} clearFilters={clearFilters} />
 
       <div className="flex flex-col md:flex-row gap-8">
-        <Sidebar sp={sp} setFilter={setFilter} clearFilters={clearFilters} activeFilterCount={activeFilterCount} />
+        <Sidebar resources={resources} sp={sp} setFilter={setFilter} clearFilters={clearFilters} activeFilterCount={activeFilterCount} />
 
         <div className="flex-1 min-w-0">
           {/* Toolbar */}
@@ -306,7 +326,7 @@ export default function ResourceBrowser({ resources }: { resources: Resource[] }
           {filtered.length === 0 ? (
             <div className="rounded-lg border border-gray-200 dark:border-gray-800 p-12 text-center">
               <p className="text-gray-500 dark:text-gray-400 font-medium">No resources match your filters.</p>
-              <p className="mt-1 text-sm text-gray-400 dark:text-gray-500">
+              <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
                 Try removing a filter or{' '}
                 <button onClick={clearFilters} className="text-blue-600 dark:text-blue-400 hover:underline">clear all</button>.
               </p>

@@ -41,6 +41,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     // Suppress the CSS transition on programmatic toggle to keep it snappy
     document.body.classList.add('no-transition')
     root.classList.toggle('dark', dark)
+    // Keep the shared Pulse tokens (keyed on data-theme) in step with the class.
+    root.setAttribute('data-theme', dark ? 'dark' : 'light')
     setResolved(dark ? 'dark' : 'light')
     // Re-enable transitions on next frame
     requestAnimationFrame(() => {

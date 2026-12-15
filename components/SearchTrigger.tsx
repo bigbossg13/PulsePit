@@ -8,7 +8,7 @@ export default function SearchTrigger({ large = false }: { large?: boolean }) {
       <button
         onClick={open}
         aria-label="Search (Cmd+K)"
-        className="flex items-center gap-3 w-full max-w-xl rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 hover:border-blue-400 dark:hover:border-blue-500 shadow-sm hover:shadow-md px-4 py-3 text-sm text-gray-400 dark:text-gray-500 transition-all"
+        className="flex items-center gap-3 w-full max-w-xl rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 hover:border-blue-400 dark:hover:border-blue-500 shadow-sm hover:shadow-md px-4 py-3 text-sm text-gray-500 dark:text-gray-400 transition-all"
       >
         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
           stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

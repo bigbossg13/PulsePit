@@ -5,13 +5,10 @@ import {
 } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
+import { COMPETITION_LABEL, TYPE_LABEL } from '@/lib/constants'
 import { buildIndex, highlight, type SearchRecord, type SearchResult } from '@/lib/search'
 
 // ── Icons ──────────────────────────────────────────────────────────────────────
-
-const TYPE_ICON: Record<string, string> = {
-  guide: '📖', code: '💻', video: '▶️', doc: '📄',
-}
 
 const SearchIcon = () => (
   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"
@@ -45,10 +42,12 @@ function HighlightedText({
 // ── Result row ─────────────────────────────────────────────────────────────────
 
 function ResultRow({
+  id,
   result,
   active,
   onClick,
 }: {
+  id: string
   result: SearchResult
   active: boolean
   onClick: () => void
@@ -70,12 +69,10 @@ function ResultRow({
           ? 'bg-blue-50 dark:bg-blue-950/50'
           : 'hover:bg-gray-50 dark:hover:bg-gray-800/50'
       }`}
+      id={id}
+      role="option"
       aria-selected={active}
     >
-      {/* Icon */}
-      <span className="text-lg mt-0.5 shrink-0" aria-hidden="true">
-        {TYPE_ICON[item.type] ?? '📄'}
-      </span>
 
       {/* Text */}
       <div className="flex-1 min-w-0">
@@ -95,11 +92,11 @@ function ResultRow({
 
       {/* Badges */}
       <div className="shrink-0 flex flex-col items-end gap-1">
-        <span className="rounded-full bg-gray-100 dark:bg-gray-800 px-2 py-0.5 text-[10px] font-medium text-gray-600 dark:text-gray-400 capitalize">
-          {item.type}
+        <span className="rounded-full bg-gray-100 dark:bg-gray-800 px-2 py-0.5 text-[10px] font-medium text-gray-600 dark:text-gray-400">
+          {TYPE_LABEL[item.type] ?? item.type}
         </span>
-        <span className="rounded-full bg-red-50 dark:bg-red-950 px-2 py-0.5 text-[10px] font-medium text-red-600 dark:text-red-400 uppercase">
-          {item.competition}
+        <span className="rounded-full bg-red-50 dark:bg-red-950 px-2 py-0.5 text-[10px] font-medium text-red-700 dark:text-red-300">
+          {COMPETITION_LABEL[item.competition] ?? item.competition}
         </span>
       </div>
     </Link>
@@ -126,6 +123,8 @@ export default function SearchModal({ records }: SearchModalProps) {
     () => query.trim().length >= 2 ? index.search(query.trim()) : [],
     [index, query],
   )
+
+  const showResults = query.trim().length >= 2 && results.length > 0
 
   // Reset cursor when results change
   useEffect(() => { setCursor(0) }, [results.length])
@@ -214,15 +213,21 @@ export default function SearchModal({ records }: SearchModalProps) {
             value={query}
             onChange={e => setQuery(e.target.value)}
             onKeyDown={handleKey}
+            role="combobox"
+            aria-label="Search resources"
+            aria-autocomplete="list"
+            aria-expanded={showResults}
+            aria-controls="search-results"
+            aria-activedescendant={showResults ? `search-opt-${cursor}` : undefined}
             placeholder="Search resources…"
-            className="flex-1 bg-transparent text-sm text-gray-900 dark:text-gray-100 placeholder:text-gray-400 outline-none"
+            className="flex-1 bg-transparent text-sm text-gray-900 dark:text-gray-100 placeholder:text-gray-500 outline-none"
             autoComplete="off"
             spellCheck={false}
           />
           {query && (
             <button
               onClick={() => setQuery('')}
-              className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 p-0.5"
+              className="text-gray-500 hover:text-gray-600 dark:hover:text-gray-200 p-0.5"
               aria-label="Clear"
             >
               <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
@@ -237,20 +242,21 @@ export default function SearchModal({ records }: SearchModalProps) {
         </div>
 
         {/* Results */}
-        <div className="overflow-y-auto flex-1" role="listbox">
+        <div className="overflow-y-auto flex-1">
           {query.trim().length < 2 ? (
-            <div className="px-4 py-8 text-center text-sm text-gray-400 dark:text-gray-500">
+            <div className="px-4 py-8 text-center text-sm text-gray-500 dark:text-gray-400">
               Type at least 2 characters to search
             </div>
           ) : results.length === 0 ? (
-            <div className="px-4 py-8 text-center text-sm text-gray-400 dark:text-gray-500">
+            <div className="px-4 py-8 text-center text-sm text-gray-500 dark:text-gray-400">
               No results for <span className="font-medium text-gray-600 dark:text-gray-300">&ldquo;{query}&rdquo;</span>
             </div>
           ) : (
-            <div className="p-2 space-y-0.5">
+            <div className="p-2 space-y-0.5" role="listbox" id="search-results" aria-label="Results">
               {results.slice(0, 8).map((result, i) => (
                 <ResultRow
                   key={result.item.slug}
+                  id={`search-opt-${i}`}
                   result={result}
                   active={i === cursor}
                   onClick={close}
@@ -267,7 +273,7 @@ export default function SearchModal({ records }: SearchModalProps) {
                 onClick={close}
                 className="flex items-center justify-between text-xs text-gray-500 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
               >
-                <span>View all {results.length} results for &ldquo;{query}&rdquo;</span>
+                <span>{results.length === 1 ? 'View 1 result' : `View all ${results.length} results`} for &ldquo;{query}&rdquo;</span>
                 <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none"
                   stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
@@ -278,7 +284,7 @@ export default function SearchModal({ records }: SearchModalProps) {
         </div>
 
         {/* Keyboard hints */}
-        <div className="border-t border-gray-100 dark:border-gray-800 px-4 py-2 flex items-center gap-4 text-[10px] text-gray-400 dark:text-gray-600">
+        <div className="border-t border-gray-100 dark:border-gray-800 px-4 py-2 flex items-center gap-4 text-[10px] text-gray-500 dark:text-gray-400">
           <span className="flex items-center gap-1"><kbd className="font-mono">↑↓</kbd> navigate</span>
           <span className="flex items-center gap-1"><kbd className="font-mono">↵</kbd> open</span>
           <span className="flex items-center gap-1"><kbd className="font-mono">Esc</kbd> close</span>

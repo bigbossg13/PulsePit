@@ -104,7 +104,7 @@ function loadAllResources(): Resource[] {
         date_added:   (d.date_added ?? '') as string,
         date_updated: (d.date_updated ?? '') as string,
         featured:     Boolean(d.featured),
-        tags:         (d.tags ?? []) as string[],
+        tags:         ((d.tags ?? []) as string[]).filter(t => typeof t === "string" && t.trim() !== ""),
         minicategory: d.minicategory as string | undefined,
         language:     d.language as Language | undefined,
         source_url:   d.source_url as string | undefined,

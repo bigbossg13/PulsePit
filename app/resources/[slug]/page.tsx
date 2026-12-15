@@ -15,6 +15,7 @@ import {
 } from '@/lib/resources'
 
 import TagBadge      from '@/components/TagBadge'
+import { COMPETITION_LABEL, TYPE_LABEL, TYPE_PLURAL, filterLabel } from '@/lib/constants'
 import ResourceCard  from '@/components/ResourceCard'
 import TableOfContents from '@/components/TableOfContents'
 import CodeBlock     from '@/components/CodeBlock'
@@ -51,21 +52,24 @@ function ResourceHeader({ resource, readTime }: { resource: Resource; readTime?:
   return (
     <header className="mb-8">
       {/* Breadcrumb */}
-      <nav className="mb-4 text-sm text-gray-500 dark:text-gray-400 flex items-center gap-1.5">
+      <nav aria-label="Breadcrumb" className="mb-4 text-sm text-gray-500 dark:text-gray-400 flex items-center gap-1.5">
         <Link href="/resources" className="hover:text-gray-900 dark:hover:text-gray-100 transition-colors">
           Resources
         </Link>
         <span aria-hidden="true">›</span>
-        <span className="capitalize">{resource.type}s</span>
+        <Link href={`/resources/?type=${resource.type}`} className="hover:text-gray-900 dark:hover:text-gray-100 transition-colors">
+          {TYPE_PLURAL[resource.type] ?? resource.type}
+        </Link>
       </nav>
 
       {/* Badges */}
       <div className="flex flex-wrap gap-2 mb-4">
-        <TagBadge label={resource.type}        variant="type" />
-        <TagBadge label={resource.competition.toUpperCase()} variant="competition" />
-        {resource.difficulty && <TagBadge label={resource.difficulty} variant="difficulty" />}
-        <TagBadge label={resource.subcategory} variant="topic" />{resource.topics.filter(t => t !== resource.subcategory).map(t => <TagBadge key={t} label={t} variant="topic" />)}
-        {resource.language && <TagBadge label={resource.language} />}
+        <TagBadge label={TYPE_LABEL[resource.type] ?? resource.type} variant="type" />
+        <TagBadge label={COMPETITION_LABEL[resource.competition] ?? resource.competition} variant="competition" />
+        {resource.difficulty && <TagBadge label={filterLabel('difficulty', resource.difficulty)} variant="difficulty" />}
+        <TagBadge label={filterLabel('topic', resource.subcategory)} variant="topic" />
+        {resource.topics.filter(t => t !== resource.subcategory).map(t => <TagBadge key={t} label={filterLabel('topic', t)} variant="topic" />)}
+        {resource.language && <TagBadge label={filterLabel('language', resource.language)} />}
       </div>
 
       <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100 leading-tight">
@@ -118,7 +122,7 @@ function ResourceHeader({ resource, readTime }: { resource: Resource; readTime?:
       {/* Edit link */}
       <div className="mt-3">
         <Link href={`/edit/${resource.slug}/`}
-          className="inline-flex items-center gap-1.5 text-sm text-gray-400 dark:text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 transition-colors">
+          className="inline-flex items-center gap-1.5 text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 transition-colors">
           <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
           Edit
         </Link>
@@ -262,7 +266,7 @@ function LinkRenderer({ resource }: { resource: Resource }) {
         <div className="my-8 flex flex-col items-center gap-4 rounded-xl border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-900/50 p-10 text-center">
           <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24"
             fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"
-            className="text-gray-400" aria-hidden="true">
+            className="text-gray-500" aria-hidden="true">
             <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
             <polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>
           </svg>

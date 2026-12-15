@@ -6,12 +6,20 @@
 
 :root {
   --background: #ffffff;
-  --foreground: #111827;
+  --foreground: var(--pulse-ink);
 }
 
+/* PulsePit toggles dark mode with a class; the theme script and
+   ThemeProvider also set data-theme so pulse-tokens.css follows along. */
 .dark {
-  --background: #030712;
-  --foreground: #f9fafb;
+  --background: #121110;
+  --foreground: #f4f2ec;
+  color-scheme: dark;
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--font-display), var(--font-body), system-ui, sans-serif;
+  letter-spacing: -0.01em;
 }
 
 /* ── Base ──────────────────────────────────────────────────────────────────── */
@@ -37,13 +45,13 @@ body.no-transition * {
 
 ::-webkit-scrollbar             { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track       { background: transparent; }
-::-webkit-scrollbar-thumb       { background: #d1d5db; border-radius: 3px; }
-.dark ::-webkit-scrollbar-thumb { background: #374151; }
+::-webkit-scrollbar-thumb       { background: #c9c3b6; border-radius: 3px; }
+.dark ::-webkit-scrollbar-thumb { background: #3a3731; }
 
 /* ── Focus ring ────────────────────────────────────────────────────────────── */
 
 :focus-visible {
-  outline: 2px solid #3b82f6;
+  outline: 2px solid var(--pulse-focus, #0e7c7b);
   outline-offset: 2px;
   border-radius: 4px;
 }
@@ -54,13 +62,13 @@ body.no-transition * {
   .text-balance { text-wrap: balance; }
 
   .skeleton {
-    background: linear-gradient(90deg, #f3f4f6 25%, #e5e7eb 50%, #f3f4f6 75%);
+    background: linear-gradient(90deg, #f4f2ec 25%, #e2ded5 50%, #f4f2ec 75%);
     background-size: 200% 100%;
     animation: shimmer 1.4s infinite linear;
   }
 
   .dark .skeleton {
-    background: linear-gradient(90deg, #1f2937 25%, #374151 50%, #1f2937 75%);
+    background: linear-gradient(90deg, #1c1b18 25%, #2c2a26 50%, #1c1b18 75%);
     background-size: 200% 100%;
     animation: shimmer 1.4s infinite linear;
   }
