@@ -1,11 +1,12 @@
 'use client'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useState } from 'react'
+import { SUBCATEGORIES } from '@/lib/constants'
 
 const FILTER_GROUPS: { key: string; label: string; values: string[] }[] = [
   { key: 'competition', label: 'Competition',  values: ['frc', 'ftc', 'both'] },
   { key: 'type',        label: 'Type',         values: ['guide', 'code', 'video', 'doc', 'whitepaper', 'chief-delphi', 'link'] },
-  { key: 'topic',       label: 'Subcategory',  values: ['design', 'mechanical', 'electrical', 'software', 'business', 'media', 'scouting', 'miscellaneous'] },
+  { key: 'topic',       label: 'Subcategory',  values: SUBCATEGORIES },
   { key: 'language',    label: 'Language',     values: ['java', 'python', 'c++', 'kotlin', 'blocks'] },
 ]
 

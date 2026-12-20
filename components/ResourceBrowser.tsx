@@ -2,7 +2,7 @@
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useMemo, useTransition } from 'react'
 import type { Resource } from '@/lib/resources'
-import { MINICATEGORIES, filterLabel } from '@/lib/constants'
+import { MINICATEGORIES, SUBCATEGORIES, filterLabel } from '@/lib/constants'
 import ResourceCard from './ResourceCard'
 
 // ── Types ──────────────────────────────────────────────────────────────────────
@@ -10,7 +10,7 @@ import ResourceCard from './ResourceCard'
 const FILTER_GROUPS = [
   { key: 'competition', label: 'Competition', values: ['frc', 'ftc', 'both'] },
   { key: 'type',        label: 'Type',        values: ['guide', 'code', 'video', 'doc', 'whitepaper', 'chief-delphi', 'link'] },
-  { key: 'topic',       label: 'Subcategory', values: ['design', 'mechanical', 'electrical', 'software', 'business', 'media', 'scouting', 'miscellaneous'] },
+  { key: 'topic',       label: 'Subcategory', values: SUBCATEGORIES },
   { key: 'language',    label: 'Language',    values: ['java', 'python', 'c++', 'kotlin', 'blocks'] },
 ] as const
 
@@ -170,7 +170,7 @@ function Sidebar({
         </button>
       )}
       {FILTER_GROUPS.map(({ key, label, values }) => {
-        if (key === 'language' && sp.get('topic') && sp.get('topic') !== 'software') return null
+        if (key === 'language' && sp.get('topic') && !['software', 'releases'].includes(sp.get('topic')!)) return null
         // Only offer values that something in the library actually has.
         const shown = values.filter(v => sp.get(key) === v || resources.some(r => hasValue(r, key, v)))
         if (shown.length === 0) return null
