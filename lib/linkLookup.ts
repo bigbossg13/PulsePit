@@ -14,7 +14,7 @@ import type { Subcategory } from './constants'
 /** Where the fetch-link helper is deployed (see README, "Link lookup"). */
 export const LINK_READER_URL =
   process.env.NEXT_PUBLIC_LINK_READER_URL ??
-  'https://xlaekrqtnbhvpinhsewi.supabase.co/functions/v1/fetch-link'
+  'https://lwubsoddlmslmcxuobii.supabase.co/functions/v1/fetch-link'
 
 export type GuessType = 'video' | 'chief-delphi' | 'link'
 
