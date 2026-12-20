@@ -1,0 +1,19 @@
+name: Link lookup tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  link-lookup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Check the link reader and how links are sorted
+        run: FETCH_LINK_TEST=1 deno test --allow-env --allow-net --sloppy-imports tests/

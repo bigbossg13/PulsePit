@@ -1,23 +1,13 @@
 'use client'
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
+import { SUBCATEGORIES, MINICATEGORIES, subcategoryLabel, type Subcategory } from '@/lib/constants'
+import { lookupLink, normUrl, type LinkGuess } from '@/lib/linkLookup'
 
 // ── Constants ──────────────────────────────────────────────────────────────────
 
 const REPO_OWNER = 'bigbossg13'
 const REPO_NAME  = 'PulsePit'
 
-const SUBCATEGORIES = ['design','mechanical','electrical','software','business','media','scouting','miscellaneous'] as const
-
-const MINICATEGORIES: Record<string, string[]> = {
-  design:        ['CAD', 'Prototyping', 'Ergonomics', 'Aesthetics'],
-  mechanical:    ['Drivetrain', 'Intake', 'Shooter', 'Climber', 'Arm', 'Elevator', 'Bumpers'],
-  electrical:    ['Wiring', 'Power', 'Sensors', 'Motors', 'Pneumatics'],
-  software:      ['Autonomous', 'Teleop', 'Vision', 'Controls', 'Simulation'],
-  business:      ['Impact', 'Outreach', 'Fundraising', 'Sustainability'],
-  media:         ['Photography', 'Video', 'Social Media', 'Branding'],
-  scouting:      ['Match Scouting', 'Pit Scouting', 'Data Analysis', 'Strategy', 'Alliance Selection'],
-  miscellaneous: ['Superpit', 'How to Start a Team', 'Safety'],
-}
 const COMPETITIONS  = ['frc','ftc','both'] as const
 const TYPES         = ['guide','code','video','doc','whitepaper','chief-delphi','link'] as const
 const LANGUAGES     = ['java','python','c++','kotlin','blocks'] as const
@@ -52,7 +42,9 @@ function buildFrontmatter(f: FormState): string {
     `tags: [${f.tags.split(',').map(t => t.trim()).filter(Boolean).map(t => `"${t}"`).join(', ')}]`,
   ]
   if (f.minicategory) lines.push(`minicategory: "${f.minicategory}"`)
-  if (f.language)    lines.push(`language: ${f.language}`)
+  // Language only means something for code: code snippets and code repos.
+  if (f.language && (f.type === 'code' || (f.subcategory === 'releases' && f.minicategory === 'Code Repo')))
+    lines.push(`language: ${f.language}`)
   if (f.source_url)  lines.push(`source_url: "${f.source_url}"`)
   if (f.video_url)   lines.push(`video_url: "${f.video_url}"`)
   if (f.links.length) {
@@ -81,7 +73,7 @@ interface FormState {
   slug:         string
   type:         typeof TYPES[number]
   competition:  typeof COMPETITIONS[number]
-  subcategory:  typeof SUBCATEGORIES[number]
+  subcategory:  Subcategory
   minicategory: string
   description:  string
   tags:         string
@@ -169,15 +161,49 @@ function Input({ value, onChange, placeholder, required, type = 'text' }: {
   )
 }
 
-function Select<T extends string>({ value, onChange, options }: {
-  value: T; onChange: (v: T) => void; options: readonly T[]
+function Select<T extends string>({ value, onChange, options, label }: {
+  value: T; onChange: (v: T) => void; options: readonly T[]; label?: (v: T) => string
 }) {
   return (
     <select value={value} onChange={e => onChange(e.target.value as T)}
-      className="w-full rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 transition capitalize">
-      {options.map(o => <option key={o} value={o} className="capitalize">{o}</option>)}
+      className={`w-full rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 transition ${label ? '' : 'capitalize'}`}>
+      {options.map(o => <option key={o} value={o} className={label ? '' : 'capitalize'}>{label ? label(o) : o}</option>)}
     </select>
   )
+}
+
+/** Join names as "a, b and c". */
+const listOf = (xs: string[]) => xs.join(', ').replace(/, ([^,]*)$/, ' and $1')
+
+/**
+ * Put what a link told us into the form. Without `force`, only fields still at
+ * their starting value are filled, so nothing the person typed is replaced.
+ * Returns the names of the fields it filled.
+ */
+function applyGuess(prev: FormState, g: LinkGuess, force: boolean): { next: FormState; filled: string[] } {
+  const next = { ...prev }
+  const filled: string[] = []
+  const put = <K extends keyof FormState>(key: K, val: FormState[K] | undefined, name: string) => {
+    if (val === undefined || val === '' || (Array.isArray(val) && !val.length)) return
+    if (!force && prev[key] !== EMPTY[key]) return
+    if (next[key] === val) return
+    next[key] = val
+    filled.push(name)
+  }
+  put('type', g.type, 'type')
+  if (g.type === 'video') put('video_url', g.url, 'video link')
+  else put('source_url', g.url, 'link')
+  put('title', g.title?.slice(0, 160), 'title')
+  if (next.title !== prev.title && slugify(prev.title) === prev.slug) next.slug = slugify(next.title)
+  put('description', g.description, 'description')
+  put('competition', g.competition, 'competition')
+  if (g.subcategory && (force || prev.subcategory === EMPTY.subcategory)) {
+    put('subcategory', g.subcategory, 'subcategory')
+    next.minicategory = g.minicategory ?? ''
+  }
+  put('language', g.language, 'language')
+  put('tags', g.tags?.join(', '), 'tags')
+  return { next, filled }
 }
 
 // ── Main form ─────────────────────────────────────────────────────────────────
@@ -191,6 +217,12 @@ export default function SubmitForm({ initialValues }: { initialValues?: SubmitFo
   const [token,  setToken]  = useState('')
   const [form,   setForm]   = useState<FormState>(initialValues ? { ...EMPTY, ...initialValues } : EMPTY)
   const [status, setStatus] = useState<Status>({ kind: 'idle' })
+  const [link,   setLink]   = useState('')
+  const [linkMsg, setLinkMsg] = useState('')
+  const [reading, setReading] = useState(false)
+  const lookupId = useRef(0)
+  const formNow  = useRef(form)   // the form as it is now, for code that ran across an await
+  formNow.current = form
 
   // Load token from localStorage on mount
   useEffect(() => {
@@ -216,6 +248,26 @@ export default function SubmitForm({ initialValues }: { initialValues?: SubmitFo
       return next
     })
   }, [])
+
+  // Fill the form in from a link (lib/linkLookup.ts, supabase/functions/fetch-link)
+  const lookup = async (force: boolean, raw = link) => {
+    if (!normUrl(raw)) { setLinkMsg(raw.trim() ? "That doesn't look like a web address." : 'Paste a link first.'); return }
+    const id = ++lookupId.current
+    setReading(true)
+    setLinkMsg('Reading the page…')
+    const { guess, problem } = await lookupLink(raw, token)
+    if (id !== lookupId.current) return            // another lookup started
+    setReading(false)
+    if (!guess) { setLinkMsg(problem ?? "Couldn't read that page."); return }
+    setLink(guess.url)
+    const { next, filled } = applyGuess(formNow.current, guess, force)
+    setForm(next)
+    let note = filled.length
+      ? `Filled in the ${listOf(filled)} from ${guess.site}. Check it looks right.`
+      : 'Nothing new to fill in from that page.'
+    if (problem) note += ` ${problem}`
+    setLinkMsg(note)
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -262,7 +314,7 @@ export default function SubmitForm({ initialValues }: { initialValues?: SubmitFo
     if (res.ok) {
       const data = await res.json() as { content?: { html_url?: string } }
       setStatus({ kind: 'success', url: data.content?.html_url ?? `https://github.com/${REPO_OWNER}/${REPO_NAME}` })
-      if (!isEdit) setForm(EMPTY)
+      if (!isEdit) { setForm(EMPTY); setLink(''); setLinkMsg('') }
     } else {
       const err = await res.json() as { message?: string }
       setStatus({ kind: 'error', msg: err.message ?? `GitHub API error ${res.status}` })
@@ -270,7 +322,8 @@ export default function SubmitForm({ initialValues }: { initialValues?: SubmitFo
   }
 
   const isLinkType     = LINK_TYPES.has(form.type)
-  const needsLanguage  = form.type === 'code'
+  const isCodeRepo     = form.subcategory === 'releases' && form.minicategory === 'Code Repo'
+  const needsLanguage  = form.type === 'code' || isCodeRepo
   const needsVideo     = form.type === 'video'
   const needsSourceUrl = form.type === 'code' || form.type === 'doc' || form.type === 'whitepaper' || form.type === 'chief-delphi' || form.type === 'link'
   const needsBody      = !isLinkType
@@ -304,6 +357,36 @@ export default function SubmitForm({ initialValues }: { initialValues?: SubmitFo
       )}
 
       <form onSubmit={handleSubmit} className="space-y-6">
+        {/* Start from a link */}
+        {!isEdit && (
+          <fieldset className="space-y-2">
+            <legend className="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Start from a link <span className="font-normal normal-case">(optional)</span></legend>
+            <div className="flex gap-2">
+              <input
+                type="url"
+                value={link}
+                onChange={e => setLink(e.target.value)}
+                onPaste={e => {
+                  const pasted = e.clipboardData.getData('text')
+                  if (!form.title.trim() && pasted.trim()) setTimeout(() => lookup(false, pasted), 0)
+                }}
+                onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); lookup(true) } }}
+                placeholder="Paste a Chief Delphi thread, YouTube video, GitHub repo, binder…"
+                aria-label="Link to fill the form in from"
+                aria-describedby="link-msg"
+                className="flex-1 min-w-0 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm text-gray-900 dark:text-gray-100 placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 transition"
+              />
+              <button type="button" onClick={() => lookup(true)} disabled={reading}
+                className="shrink-0 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-50 px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-200 transition-colors">
+                {reading ? 'Reading…' : 'Fill in from link'}
+              </button>
+            </div>
+            <p id="link-msg" role="status" aria-live="polite" className="text-xs text-gray-500 dark:text-gray-400 min-h-[1rem]">
+              {linkMsg || 'Fills in the title, description, type and category. Pasting a link fills empty fields; the button replaces them.'}
+            </p>
+          </fieldset>
+        )}
+
         {/* Core metadata */}
         <fieldset className="space-y-4">
           <legend className="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Resource details</legend>
@@ -350,7 +433,7 @@ export default function SubmitForm({ initialValues }: { initialValues?: SubmitFo
             </div>
             <div>
               <Label>Subcategory</Label>
-              <Select value={form.subcategory} onChange={v => { set('subcategory', v); set('minicategory', '') }} options={SUBCATEGORIES} />
+              <Select value={form.subcategory} onChange={v => { set('subcategory', v); set('minicategory', '') }} options={SUBCATEGORIES} label={subcategoryLabel} />
             </div>
           </div>
 

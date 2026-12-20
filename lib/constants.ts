@@ -1,10 +1,14 @@
 // Shared constants — safe to import in both server and client components
 
-export type Subcategory = 'design' | 'mechanical' | 'electrical' | 'software' | 'business' | 'media' | 'scouting' | 'miscellaneous'
+export type Subcategory =
+  | 'design' | 'mechanical' | 'electrical' | 'software'
+  | 'business' | 'media' | 'scouting'
+  | 'open-alliance' | 'releases' | 'miscellaneous'
 
 export const SUBCATEGORIES: Subcategory[] = [
   'design', 'mechanical', 'electrical', 'software',
-  'business', 'media', 'scouting', 'miscellaneous',
+  'business', 'media', 'scouting',
+  'open-alliance', 'releases', 'miscellaneous',
 ]
 
 export const MINICATEGORIES: Record<Subcategory, string[]> = {
@@ -15,6 +19,8 @@ export const MINICATEGORIES: Record<Subcategory, string[]> = {
   business:      ['Impact', 'Outreach', 'Fundraising', 'Sustainability'],
   media:         ['Photography', 'Video', 'Social Media', 'Branding'],
   scouting:      ['Match Scouting', 'Pit Scouting', 'Data Analysis', 'Strategy', 'Alliance Selection'],
+  'open-alliance': ['Build Thread', 'Kickoff Analysis', 'Season Recap'],
+  releases:      ['Technical Binder', 'CAD', 'Code Repo'],
   miscellaneous: ['Superpit', 'How to Start a Team', 'Safety'],
 }
 
@@ -46,6 +52,12 @@ export const TYPE_SOURCE: Record<string, string> = {
   'chief-delphi': 'Chief Delphi',
 }
 
+/** Subcategory names as people read them. Anything not listed is sentence-cased. */
+export const SUBCATEGORY_LABEL: Partial<Record<Subcategory, string>> = {
+  'open-alliance': 'Open Alliance',
+  releases:        'Binders, CAD & Code',
+}
+
 export const COMPETITION_LABEL: Record<string, string> = {
   frc:  'FRC',
   ftc:  'FTC',
@@ -58,6 +70,9 @@ const UPPER_WORDS = new Set(['cad', 'frc', 'ftc', 'c++'])
 export function filterLabel(key: string, value: string): string {
   if (key === 'type') return TYPE_LABEL[value] ?? value
   if (key === 'competition') return COMPETITION_LABEL[value] ?? value.toUpperCase()
+  if (key === 'topic' && value in SUBCATEGORY_LABEL) return SUBCATEGORY_LABEL[value as Subcategory]!
   if (UPPER_WORDS.has(value.toLowerCase())) return value.toUpperCase()
   return value.charAt(0).toUpperCase() + value.slice(1)
 }
+
+export const subcategoryLabel = (s: string) => filterLabel('topic', s)
